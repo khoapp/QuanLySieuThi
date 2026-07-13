@@ -1,0 +1,111 @@
+@startuml
+title Sequence Diagram - Cập nhật hàng hóa\nPUT /api/hanghoa/{maHang}
+
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Nhân viên" as User
+participant "Web UI\n(React)" as UI
+participant "HangHoaController" as Controller
+participant "KhoHangService" as Service
+participant "KhoHangRepository" as Repository
+database "Oracle DB\n(KHO_HANG)" as DB
+participant "GlobalExceptionHandler" as ExHandler
+
+User -> UI : Chọn hàng hóa cần sửa,\nchỉnh sửa thông tin\nvà nhấn "Cập nhật"
+activate UI
+
+UI -> Controller : PUT /api/hanghoa/{maHang}\nBody: HangHoaRequest { loaiHang,\nmaHang (có thể mới), tenHang, ... }
+activate Controller
+
+Controller -> Controller : @Valid validate\nHangHoaRequest
+
+alt Dữ liệu không hợp lệ (@Valid fail)
+    Controller -> ExHandler : MethodArgumentNotValidException
+    activate ExHandler
+    ExHandler --> UI : 400 Bad Request\n{ errorCode: "VALIDATION_ERROR",\n  details: [{field, message}] }
+    deactivate ExHandler
+else Dữ liệu hợp lệ
+    Controller -> Service : capNhatHangHoa(maHang, request)
+    activate Service
+
+    Service -> Repository : findByMaHang(maHang)
+    activate Repository
+    Repository -> DB : SELECT ... FROM KHO_HANG\nWHERE UPPER(TRIM(MA_HANG)) = :maHang
+    activate DB
+    DB --> Repository : ResultSet
+    deactivate DB
+    Repository --> Service : Optional<HangHoa>
+    deactivate Repository
+
+    alt Không tìm thấy hàng hóa (empty)
+        Service -> ExHandler : BusinessException\n"Không tìm thấy hàng hóa có mã '...'"
+        activate ExHandler
+        ExHandler --> UI : 400 Bad Request\n{ errorCode: "BUSINESS_ERROR" }
+        deactivate ExHandler
+    else Tìm thấy hàng hóa
+        Service -> Service : validateLoaiHang(req)\nKiểm tra loaiHang không rỗng
+
+        Service -> Service : So sánh loaiHang cũ\nvà loaiHang mới từ request
+
+        alt Loại hàng bị thay đổi
+            Service -> ExHandler : BusinessException\n"Không thể đổi loại hàng khi cập nhật"
+            activate ExHandler
+            ExHandler --> UI : 400 Bad Request\n{ errorCode: "BUSINESS_ERROR" }
+            deactivate ExHandler
+        else Loại hàng không thay đổi
+            opt Mã hàng trong request khác mã hàng cũ
+                Service -> Repository : existsByMaHang(newMaHang)
+                activate Repository
+                Repository -> DB : SELECT COUNT(*) FROM KHO_HANG\nWHERE UPPER(TRIM(MA_HANG)) = :newMaHang
+                activate DB
+                DB --> Repository : count
+                deactivate DB
+                Repository --> Service : boolean
+                deactivate Repository
+
+                alt Mã hàng mới đã tồn tại
+                    Service -> ExHandler : BusinessException\n"Mã hàng '...' đã tồn tại trong kho!"
+                    activate ExHandler
+                    ExHandler --> UI : 400 Bad Request\n{ errorCode: "BUSINESS_ERROR" }
+                    deactivate ExHandler
+                else Mã hàng mới chưa tồn tại
+                    Service -> Repository : deleteByMaHang(oldMaHang)
+                    activate Repository
+                    Repository -> DB : DELETE FROM KHO_HANG\nWHERE UPPER(TRIM(MA_HANG)) = :oldMaHang
+                    activate DB
+                    DB --> Repository : 1 row deleted
+                    deactivate DB
+                    Repository --> Service : true
+                    deactivate Repository
+                end
+            end
+
+            Service -> Service : taoHangHoa(req)\nTạo đối tượng HangHoa mới\nvới dữ liệu đã cập nhật
+
+            Service -> Repository : update(hangHoaMoi)
+            activate Repository
+            Repository -> DB : UPDATE KHO_HANG\nSET TEN_HANG = :tenHang,\n    SO_LUONG_TON = :soLuongTon,\n    DON_GIA = :donGia,\n    ... (fields theo loại) ...\nWHERE UPPER(TRIM(MA_HANG)) = :maHang
+            activate DB
+            DB --> Repository : rows affected
+            deactivate DB
+            Repository --> Service : void
+            deactivate Repository
+
+            Service -> Service : toResponse(hangHoaMoi)\n→ tinhTienVAT()\n→ danhGiaBanBuon()\n→ build HangHoaResponse
+
+            Service --> Controller : HangHoaResponse
+            deactivate Service
+
+            Controller --> UI : 200 OK\nBody: HangHoaResponse { loaiHang,\nmaHang, tenHang, soLuongTon,\ndonGia, tienVAT, danhGia, ... }
+        end
+    end
+end
+
+deactivate Controller
+
+UI --> User : Thông báo cập nhật thành công\nvà làm mới danh sách hàng hóa
+deactivate UI
+
+@enduml

@@ -1,0 +1,85 @@
+@startuml
+title Sequence Diagram - Thêm hàng hóa mới\nPOST /api/hanghoa
+
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Nhân viên" as User
+participant "Web UI\n(React)" as UI
+participant "HangHoaController" as Controller
+participant "KhoHangService" as Service
+participant "KhoHangRepository" as Repository
+database "Oracle DB\n(KHO_HANG)" as DB
+participant "GlobalExceptionHandler" as ExHandler
+
+User -> UI : Nhập thông tin hàng hóa\nvào form (loại, mã, tên, giá,...)\nvà nhấn "Thêm"
+activate UI
+
+UI -> Controller : POST /api/hanghoa\nBody: HangHoaRequest { loaiHang,\nmaHang, tenHang, soLuongTon,\ndonGia, ... }
+activate Controller
+
+Controller -> Controller : @Valid validate\nHangHoaRequest
+
+alt Dữ liệu không hợp lệ (@Valid fail)
+    Controller -> ExHandler : MethodArgumentNotValidException
+    activate ExHandler
+    ExHandler --> UI : 400 Bad Request\n{ errorCode: "VALIDATION_ERROR",\n  details: [{field, message}] }
+    deactivate ExHandler
+else Dữ liệu hợp lệ
+    Controller -> Service : themHangHoa(request)
+    activate Service
+
+    Service -> Service : validateLoaiHang(req)\nKiểm tra loaiHang không rỗng
+
+    Service -> Repository : existsByMaHang(maHang)
+    activate Repository
+    Repository -> DB : SELECT COUNT(*) FROM KHO_HANG\nWHERE UPPER(TRIM(MA_HANG)) = :maHang
+    activate DB
+    DB --> Repository : count
+    deactivate DB
+    Repository --> Service : boolean (true/false)
+    deactivate Repository
+
+    alt Mã hàng đã tồn tại (true)
+        Service -> ExHandler : BusinessException\n"Mã hàng '...' đã tồn tại trong kho!"
+        activate ExHandler
+        ExHandler --> UI : 400 Bad Request\n{ errorCode: "BUSINESS_ERROR",\n  message: "Mã hàng đã tồn tại" }
+        deactivate ExHandler
+    else Mã hàng chưa tồn tại (false)
+        Service -> Service : taoHangHoa(req)\nswitch(loaiHang):\n  THUC_PHAM → taoHangThucPham()\n  DIEN_MAY  → taoHangDienMay()\n  SANH_SU   → taoHangSanhSu()
+
+        note right of Service
+            Validate fields theo từng loại:
+            THUC_PHAM : ngaySanXuat, ngayHetHan,
+                         nhaCungCap (bắt buộc)
+                         ngayHetHan >= ngaySanXuat
+            DIEN_MAY  : thoiGianBaoHanh > 0,
+                         congSuat > 0
+            SANH_SU   : nhaSanXuat, ngayNhapKho (bắt buộc)
+        end note
+
+        Service -> Repository : save(hangHoa)
+        activate Repository
+        Repository -> DB : INSERT INTO KHO_HANG\n(LOAI_HANG, MA_HANG, TEN_HANG,\nSO_LUONG_TON, DON_GIA,\n... fields theo loại ...)
+        activate DB
+        DB --> Repository : 1 row inserted
+        deactivate DB
+        Repository --> Service : void
+        deactivate Repository
+
+        Service -> Service : toResponse(hangHoa)\n→ tinhTienVAT()\n→ danhGiaBanBuon()\n→ build HangHoaResponse
+
+        Service --> Controller : HangHoaResponse
+        deactivate Service
+
+        Controller --> UI : 201 Created\nBody: HangHoaResponse { loaiHang,\nmaHang, tenHang, soLuongTon,\ndonGia, tienVAT, danhGia, ... }
+    end
+end
+
+deactivate Controller
+
+UI --> User : Thông báo thêm thành công\nvà cập nhật danh sách hàng hóa
+deactivate UI
+
+@enduml

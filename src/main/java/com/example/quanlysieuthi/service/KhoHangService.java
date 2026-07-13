@@ -48,12 +48,14 @@ public class KhoHangService {
             throw new BusinessException("Mã hàng '" + req.getMaHang() + "' đã tồn tại trong kho!");
         }
 
+        HangHoa hangHoaMoi = taoHangHoa(req);
+
         if (!hangHoaCu.getMaHang().equalsIgnoreCase(req.getMaHang())) {
             khoHangRepository.deleteByMaHang(maHang);
+            khoHangRepository.save(hangHoaMoi);
+        } else {
+            khoHangRepository.update(hangHoaMoi);
         }
-
-        HangHoa hangHoaMoi = taoHangHoa(req);
-        khoHangRepository.update(hangHoaMoi);
         return toResponse(hangHoaMoi);
     }
 
@@ -77,20 +79,24 @@ public class KhoHangService {
     }
 
     public List<HangHoaResponse> timKiem(String keyword, LocalDate ngayNhapKho) {
-        List<HangHoa> source = (keyword == null || keyword.isBlank())
-                ? khoHangRepository.findAll()
-                : khoHangRepository.search(keyword);
-        if (ngayNhapKho != null && (keyword == null || keyword.isBlank())) {
+        boolean hasKeyword = keyword != null && !keyword.isBlank();
+
+        List<HangHoa> source;
+        if (hasKeyword) {
+            source = khoHangRepository.search(keyword);
+        } else if (ngayNhapKho != null) {
             source = khoHangRepository.findByNgayNhapKho(ngayNhapKho);
+        } else {
+            source = khoHangRepository.findAll();
         }
+
         Stream<HangHoa> stream = source.stream();
         if (ngayNhapKho != null) {
             stream = stream.filter(h -> {
                 if (h instanceof HangSanhSu) {
-                    HangSanhSu ss = (HangSanhSu) h;
-                    return ngayNhapKho.equals(ss.getNgayNhapKho());
+                    return ngayNhapKho.equals(((HangSanhSu) h).getNgayNhapKho());
                 }
-                return false;
+                return true;
             });
         }
         return stream

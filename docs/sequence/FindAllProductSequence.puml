@@ -1,0 +1,54 @@
+@startuml
+title Sequence Diagram - Lấy danh sách hàng hóa\nGET /api/hanghoa
+
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Nhân viên" as User
+participant "Web UI\n(React)" as UI
+participant "HangHoaController" as Controller
+participant "KhoHangService" as Service
+participant "KhoHangRepository" as Repository
+database "Oracle DB\n(KHO_HANG)" as DB
+
+User -> UI : Click tab "Danh sách hàng"
+activate UI
+
+UI -> Controller : GET /api/hanghoa
+activate Controller
+
+Controller -> Service : layDanhSach()
+activate Service
+
+Service -> Repository : findAll()
+activate Repository
+
+Repository -> DB : SELECT LOAI_HANG, MA_HANG,\nTEN_HANG, SO_LUONG_TON,\nDON_GIA, ... FROM KHO_HANG\nORDER BY ID
+activate DB
+DB --> Repository : ResultSet (các dòng dữ liệu)
+deactivate DB
+
+loop Với mỗi dòng trong ResultSet
+    Repository -> Repository : mapRow(rs, rowNum)\n→ Tạo HangThucPham /\n   HangDienMay / HangSanhSu\n   tùy theo LOAI_HANG
+end
+
+Repository --> Service : List<HangHoa>
+deactivate Repository
+
+loop Với mỗi HangHoa
+    Service -> Service : toResponse(hangHoa)\n→ tinhTienVAT()\n→ danhGiaBanBuon()\n→ build HangHoaResponse
+end
+
+Service --> Controller : List<HangHoaResponse>
+deactivate Service
+
+Controller --> UI : 200 OK\nJSON Array [ {...}, {...}, ... ]
+deactivate Controller
+
+UI -> UI : setItems(data)\nRender bảng danh sách\nvới badge loại, VAT, đánh giá
+
+UI --> User : Hiển thị danh sách hàng hóa
+deactivate UI
+
+@enduml

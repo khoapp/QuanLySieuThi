@@ -1,0 +1,57 @@
+@startuml
+title Sequence Diagram - Xóa hàng hóa\nDELETE /api/hanghoa/{maHang}
+
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Nhân viên" as User
+participant "Web UI\n(React)" as UI
+participant "HangHoaController" as Controller
+participant "KhoHangService" as Service
+participant "KhoHangRepository" as Repository
+database "Oracle DB\n(KHO_HANG)" as DB
+participant "GlobalExceptionHandler" as ExHandler
+
+User -> UI : Nhấn nút "Xóa" trên dòng\nhàng hóa cần xóa
+activate UI
+
+UI -> UI : Hiển thị hộp thoại\nxác nhận xóa
+
+User -> UI : Xác nhận xóa
+
+UI -> Controller : DELETE /api/hanghoa/{maHang}
+activate Controller
+
+Controller -> Service : xoaHangHoa(maHang)
+activate Service
+
+Service -> Repository : deleteByMaHang(maHang)
+activate Repository
+
+Repository -> DB : DELETE FROM KHO_HANG\nWHERE UPPER(TRIM(MA_HANG)) = :maHang
+activate DB
+DB --> Repository : rows affected (0 hoặc 1)
+deactivate DB
+
+Repository --> Service : boolean\n(true = xóa được,\n false = không tìm thấy)
+deactivate Repository
+
+alt Không tìm thấy hàng hóa (false)
+    Service -> ExHandler : BusinessException\n"Không tìm thấy hàng hóa có mã '...'"
+    activate ExHandler
+    ExHandler --> UI : 400 Bad Request\n{ errorCode: "BUSINESS_ERROR",\n  message: "Không tìm thấy hàng hóa có mã '...'" }
+    deactivate ExHandler
+else Xóa thành công (true)
+    Service --> Controller : void
+    deactivate Service
+
+    Controller --> UI : 204 No Content
+end
+
+deactivate Controller
+
+UI --> User : Thông báo xóa thành công\nvà làm mới danh sách hàng hóa
+deactivate UI
+
+@enduml

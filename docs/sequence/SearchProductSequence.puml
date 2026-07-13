@@ -1,0 +1,72 @@
+@startuml
+title Sequence Diagram - Tìm kiếm hàng hóa\nGET /api/hanghoa/search?keyword=&ngayNhapKho=
+
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Nhân viên" as User
+participant "Web UI\n(React)" as UI
+participant "HangHoaController" as Controller
+participant "KhoHangService" as Service
+participant "KhoHangRepository" as Repository
+database "Oracle DB\n(KHO_HANG)" as DB
+
+User -> UI : Nhập từ khóa vào ô tìm kiếm\nvà/hoặc chọn ngày nhập kho\nrồi nhấn "Tìm kiếm"
+activate UI
+
+UI -> Controller : GET /api/hanghoa/search\n?keyword={từ_khóa}\n&ngayNhapKho={yyyy-MM-dd}
+activate Controller
+
+Controller -> Service : timKiem(keyword, ngayNhapKho)
+activate Service
+
+alt keyword có giá trị (không rỗng/null)
+    Service -> Repository : search(keyword)
+    activate Repository
+    Repository -> DB : SELECT ... FROM KHO_HANG\nWHERE UPPER(MA_HANG) LIKE :keyword\n   OR UPPER(TEN_HANG) LIKE :keyword\nORDER BY ID
+    activate DB
+    DB --> Repository : ResultSet
+    deactivate DB
+    Repository --> Service : List<HangHoa>
+    deactivate Repository
+else keyword rỗng AND ngayNhapKho có giá trị
+    Service -> Repository : findByNgayNhapKho(ngayNhapKho)
+    activate Repository
+    Repository -> DB : SELECT ... FROM KHO_HANG\nWHERE NGAY_NHAP_KHO = :ngayNhapKho\nORDER BY ID
+    activate DB
+    DB --> Repository : ResultSet
+    deactivate DB
+    Repository --> Service : List<HangHoa>
+    deactivate Repository
+else cả keyword và ngayNhapKho đều rỗng/null
+    Service -> Repository : findAll()
+    activate Repository
+    Repository -> DB : SELECT ... FROM KHO_HANG\nORDER BY ID
+    activate DB
+    DB --> Repository : ResultSet
+    deactivate DB
+    Repository --> Service : List<HangHoa>
+    deactivate Repository
+end
+
+opt ngayNhapKho có giá trị
+    Service -> Service : filter(stream)\nChỉ giữ lại các HangSanhSu\ncó ngayNhapKho khớp với điều kiện\n(loại khác bị loại bỏ)
+end
+
+loop Với mỗi HangHoa trong kết quả
+    Service -> Service : toResponse(hangHoa)\n→ tinhTienVAT()\n→ danhGiaBanBuon()\n→ build HangHoaResponse
+end
+
+Service --> Controller : List<HangHoaResponse>
+deactivate Service
+
+Controller --> UI : 200 OK\nJSON Array [ {...}, {...}, ... ]
+deactivate Controller
+
+UI -> UI : Render danh sách\nkết quả tìm kiếm
+
+UI --> User : Hiển thị hàng hóa\nphù hợp với điều kiện tìm kiếm
+deactivate UI
+
+@enduml
