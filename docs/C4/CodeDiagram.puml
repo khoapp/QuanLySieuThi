@@ -1,0 +1,117 @@
+@startuml
+title Code Diagram - Model & DTO Classes
+
+skinparam classAttributeIconSize 0
+skinparam classFontSize 13
+skinparam class {
+    BackgroundColor White
+    BorderColor #1565c0
+    ArrowColor #1565c0
+    HeaderBackgroundColor #e8f1fb
+}
+
+abstract class HangHoa {
+    - maHang : String
+    - tenHang : String
+    - soLuongTon : int
+    - donGia : double
+    + getMaHang() : String
+    + getTenHang() : String
+    + getSoLuongTon() : int
+    + getDonGia() : double
+    + {abstract} tinhTienVAT() : double
+    + {abstract} danhGiaBanBuon() : String
+    + {abstract} getLoaiHang() : String
+}
+
+class HangThucPham {
+    - ngaySanXuat : LocalDate
+    - ngayHetHan : LocalDate
+    - nhaCungCap : String
+    + tinhTienVAT() : double
+    .. VAT = donGia × 5% ..
+    + danhGiaBanBuon() : String
+    .. "Khó bán" nếu quá hạn ..
+    + getLoaiHang() : String
+    .. return "THUC_PHAM" ..
+}
+
+class HangDienMay {
+    - thoiGianBaoHanh : int
+    - congSuat : double
+    + tinhTienVAT() : double
+    .. VAT = donGia × 10% ..
+    + danhGiaBanBuon() : String
+    .. "Bán được" nếu SL < 3 ..
+    + getLoaiHang() : String
+    .. return "DIEN_MAY" ..
+}
+
+class HangSanhSu {
+    - nhaSanXuat : String
+    - ngayNhapKho : LocalDate
+    + tinhTienVAT() : double
+    .. VAT = donGia × 10% ..
+    + danhGiaBanBuon() : String
+    .. "Bán chậm" nếu SL > 50\nvà lưu kho > 10 ngày ..
+    + getLoaiHang() : String
+    .. return "SANH_SU" ..
+}
+
+class HangHoaRequest {
+    + loaiHang : String  <<@NotBlank>>
+    + maHang : String    <<@NotBlank>>
+    + tenHang : String   <<@NotBlank>>
+    + soLuongTon : int   <<@Min(0)>>
+    + donGia : double    <<@Positive>>
+    + ngaySanXuat : LocalDate
+    + ngayHetHan : LocalDate
+    + nhaCungCap : String
+    + thoiGianBaoHanh : Integer
+    + congSuat : Double
+    + nhaSanXuat : String
+    + ngayNhapKho : LocalDate
+}
+
+class HangHoaResponse {
+    + loaiHang : String
+    + maHang : String
+    + tenHang : String
+    + soLuongTon : int
+    + donGia : double
+    + tienVAT : double
+    + danhGia : String
+    + ngaySanXuat : LocalDate
+    + ngayHetHan : LocalDate
+    + nhaCungCap : String
+    + thoiGianBaoHanh : Integer
+    + congSuat : Double
+    + nhaSanXuat : String
+    + ngayNhapKho : LocalDate
+}
+
+HangHoa <|-- HangThucPham
+HangHoa <|-- HangDienMay
+HangHoa <|-- HangSanhSu
+
+HangHoaRequest ..> HangHoa : "tạo ra (taoHangHoa)"
+HangHoa ..> HangHoaResponse : "map sang (toResponse)"
+
+note top of HangHoa
+  Abstract class
+  Lưu trong bảng KHO_HANG
+  (Single Table Inheritance)
+end note
+
+note right of HangHoaRequest
+  DTO nhận từ Frontend
+  Có Bean Validation
+  (javax.validation)
+end note
+
+note right of HangHoaResponse
+  DTO trả về Frontend
+  Dùng @Builder (Lombok)
+end note
+
+@enduml

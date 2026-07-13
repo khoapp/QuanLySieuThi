@@ -1,0 +1,14 @@
+@startuml
+!include <C4/C4_Context>
+
+title System Context - Hệ Thống Quản Lý Kho Hàng Siêu Thị
+
+LAYOUT_WITH_LEGEND()
+
+Person(staff, "Nhân viên siêu thị", "Người trực tiếp quản lý\nhàng hóa trong kho:\nthêm, sửa, xóa, tìm kiếm")
+
+System(system, "Hệ thống Quản Lý Kho Hàng Siêu Thị", "Quản lý toàn bộ hàng hóa trong kho\ntheo 3 loại: Thực phẩm, Điện máy,\nSành sứ. Tính VAT và đánh giá\nkhả năng bán buôn.")
+
+Rel(staff, system, "Thêm / Sửa / Xóa /\nTìm kiếm hàng hóa", "Trình duyệt web")
+
+@enduml

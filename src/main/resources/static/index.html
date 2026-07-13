@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Kho Hàng Siêu Thị</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --primary: #1565c0;
+      --primary-soft: #e8f1fb;
+      --success: #2e7d32;
+      --danger: #c62828;
+      --warning: #f57f17;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --border: #d9e0e7;
+      --text: #1f2937;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,.16);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.2;
+    }
+    .header-search {
+      display: flex;
+      align-items: end;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: min(100%, 760px);
+      justify-content: flex-end;
+    }
+    .header-search .field {
+      min-width: 200px;
+      flex: 1;
+    }
+    .header-search label { color: rgba(255,255,255,.85); }
+    .header-search input {
+      border-color: rgba(255,255,255,.35);
+      background: rgba(255,255,255,.96);
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+      padding: 14px 24px 0;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+      flex-wrap: wrap;
+    }
+    nav button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 12px 18px;
+      cursor: pointer;
+      font-size: .95rem;
+      border-bottom: 3px solid transparent;
+      font-weight: 600;
+    }
+    nav button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    main { padding: 24px; }
+    .page {
+      display: grid;
+      gap: 16px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+      padding: 20px;
+    }
+    .title {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+    .muted { color: var(--muted); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .stat .value { font-size: 1.8rem; font-weight: 700; color: var(--primary); }
+    .stat .label { font-size: .82rem; color: var(--muted); }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .field { display: grid; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    label {
+      font-size: .82rem;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: .95rem;
+      background: #fff;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(21,101,192,.1);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .btn {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: .92rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #64748b; color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: #eef3f8; color: var(--text); }
+    .btn:disabled { opacity: .65; cursor: not-allowed; }
+    .alert {
+      display: none;
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: .92rem;
+    }
+    .alert.show { display: block; }
+    .alert.success { background: #e8f5e9; color: var(--success); border: 1px solid #a5d6a7; }
+    .alert.error { background: #ffebee; color: var(--danger); border: 1px solid #ef9a9a; }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      padding: 10px 12px;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-size: .82rem;
+      text-transform: uppercase;
+    }
+    tr:hover td { background: #f8fbff; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: .78rem;
+    }
+    .food { background: #e8f5e9; color: #1b5e20; }
+    .electric { background: #e3f2fd; color: #0d47a1; }
+    .ceramic { background: #fff3e0; color: #e65100; }
+    .good { background: #e8f5e9; color: var(--success); }
+    .bad { background: #ffebee; color: var(--danger); }
+    .slow { background: #fff8e1; color: var(--warning); }
+    .na { background: #f3f4f6; color: var(--muted); }
+    .empty {
+      padding: 42px 12px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .inline-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 900px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-form { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 16px; }
+      header { padding: 14px 16px; }
+      nav { padding: 10px 16px 0; }
+      .stats { grid-template-columns: 1fr; }
+      .header-search { width: 100%; justify-content: stretch; }
+      .header-search .field { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useEffect, useMemo, useState } = React;
+    const API = '/api/hanghoa';
+
+    const LOAI_LABEL = {
+      THUC_PHAM: 'Thực phẩm',
+      DIEN_MAY: 'Điện máy',
+      SANH_SU: 'Sành sứ',
+    };
+
+    const LOAI_CLASS = {
+      THUC_PHAM: 'food',
+      DIEN_MAY: 'electric',
+      SANH_SU: 'ceramic',
+    };
+
+    const emptyForm = () => ({
+      loaiHang: '',
+      maHang: '',
+      tenHang: '',
+      soLuongTon: '',
+      donGia: '',
+      ngaySanXuat: '',
+      ngayHetHan: '',
+      nhaCungCap: '',
+      thoiGianBaoHanh: '',
+      congSuat: '',
+      nhaSanXuat: '',
+      ngayNhapKho: '',
+    });
+
+    function App() {
+      const [tab, setTab] = useState('home');
+      const [items, setItems] = useState([]);
+      const [form, setForm] = useState(emptyForm());
+      const [mode, setMode] = useState('create');
+      const [editingCode, setEditingCode] = useState('');
+      const [message, setMessage] = useState({ type: '', text: '' });
+      const [loading, setLoading] = useState(false);
+      const [keyword, setKeyword] = useState('');
+      const [ngayNhapKho, setNgayNhapKho] = useState('');
+
+      const stats = useMemo(() => ({
+        total: items.length,
+        food: items.filter(x => x.loaiHang === 'THUC_PHAM').length,
+        electric: items.filter(x => x.loaiHang === 'DIEN_MAY').length,
+        ceramic: items.filter(x => x.loaiHang === 'SANH_SU').length,
+      }), [items]);
+
+      useEffect(() => {
+        loadItems();
+      }, []);
+
+      async function loadItems(params = '') {
+        try {
+          const res = await fetch(params ? `${API}/search${params}` : API);
+          const data = await res.json();
+          if (!res.ok) {
+            const msg = data.message || data.error || 'Không tải được dữ liệu từ server.';
+            throw new Error(msg);
+          }
+          setItems(Array.isArray(data) ? data : []);
+        } catch (err) {
+          showMessage('error', err.message || 'Không tải được dữ liệu từ server.');
+        }
+      }
+
+      function showMessage(type, text) {
+        setMessage({ type, text });
+        window.clearTimeout(window.__msgTimer);
+        window.__msgTimer = window.setTimeout(() => setMessage({ type: '', text: '' }), 4000);
+      }
+
+      function openCreateTab() {
+        setMode('create');
+        setEditingCode('');
+        setForm(emptyForm());
+        setTab('add');
+      }
+
+      function openEdit(item) {
+        setMode('edit');
+        setEditingCode(item.maHang);
+        setForm({
+          loaiHang: item.loaiHang || '',
+          maHang: item.maHang || '',
+          tenHang: item.tenHang || '',
+          soLuongTon: item.soLuongTon ?? '',
+          donGia: item.donGia ?? '',
+          ngaySanXuat: item.ngaySanXuat || '',
+          ngayHetHan: item.ngayHetHan || '',
+          nhaCungCap: item.nhaCungCap || '',
+          thoiGianBaoHanh: item.thoiGianBaoHanh ?? '',
+          congSuat: item.congSuat ?? '',
+          nhaSanXuat: item.nhaSanXuat || '',
+          ngayNhapKho: item.ngayNhapKho || '',
+        });
+        setTab('add');
+      }
+
+      function updateField(name, value) {
+        setForm(prev => ({ ...prev, [name]: value }));
+      }
+
+      async function submitForm() {
+        if (!form.loaiHang || !form.maHang || !form.tenHang) {
+          showMessage('error', 'Vui lòng nhập đầy đủ các trường bắt buộc.');
+          return;
+        }
+
+        const payload = {
+          loaiHang: form.loaiHang,
+          maHang: form.maHang.trim(),
+          tenHang: form.tenHang.trim(),
+          soLuongTon: Number(form.soLuongTon || 0),
+          donGia: Number(form.donGia || 0),
+        };
+
+        if (form.loaiHang === 'THUC_PHAM') {
+          payload.ngaySanXuat = form.ngaySanXuat || null;
+          payload.ngayHetHan = form.ngayHetHan || null;
+          payload.nhaCungCap = form.nhaCungCap.trim();
+        } else if (form.loaiHang === 'DIEN_MAY') {
+          payload.thoiGianBaoHanh = form.thoiGianBaoHanh === '' ? null : Number(form.thoiGianBaoHanh);
+          payload.congSuat = form.congSuat === '' ? null : Number(form.congSuat);
+        } else if (form.loaiHang === 'SANH_SU') {
+          payload.nhaSanXuat = form.nhaSanXuat.trim();
+          payload.ngayNhapKho = form.ngayNhapKho || null;
+        }
+
+        setLoading(true);
+        try {
+          const res = await fetch(mode === 'create' ? API : `${API}/${encodeURIComponent(editingCode)}`, {
+            method: mode === 'create' ? 'POST' : 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            const msg = data.message || data.error || data.details?.map(d => `${d.field}: ${d.message}`).join('; ') || 'Yêu cầu không hợp lệ.';
+            throw new Error(msg);
+          }
+          showMessage('success', mode === 'create' ? 'Đã thêm hàng hóa.' : 'Đã cập nhật hàng hóa.');
+          await loadItems();
+          setForm(emptyForm());
+          setMode('create');
+          setEditingCode('');
+        } catch (err) {
+          showMessage('error', err.message || 'Có lỗi xảy ra.');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function removeItem(maHang) {
+        if (!window.confirm(`Xóa hàng hóa ${maHang}?`)) return;
+        setLoading(true);
+        try {
+          const res = await fetch(`${API}/${encodeURIComponent(maHang)}`, { method: 'DELETE' });
+          if (!res.ok && res.status !== 204) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.message || 'Không xóa được bản ghi.');
+          }
+          showMessage('success', 'Đã xóa hàng hóa.');
+          await loadItems();
+        } catch (err) {
+          showMessage('error', err.message || 'Có lỗi xảy ra.');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function runSearch() {
+        const params = new URLSearchParams();
+        if (keyword.trim()) params.set('keyword', keyword.trim());
+        if (ngayNhapKho) params.set('ngayNhapKho', ngayNhapKho);
+        await loadItems(params.toString() ? `?${params.toString()}` : '');
+      }
+
+      function resetSearch() {
+        setKeyword('');
+        setNgayNhapKho('');
+        loadItems();
+      }
+
+      function renderExtra(item) {
+        if (item.loaiHang === 'THUC_PHAM') {
+          return (
+            <div>
+              <div>NSX: {item.ngaySanXuat || '-'}</div>
+              <div>HSD: {item.ngayHetHan || '-'}</div>
+              <div>NCC: {item.nhaCungCap || '-'}</div>
+            </div>
+          );
+        }
+        if (item.loaiHang === 'DIEN_MAY') {
+          return (
+            <div>
+              <div>Bảo hành: {item.thoiGianBaoHanh ?? '-'} tháng</div>
+              <div>Công suất: {item.congSuat ?? '-'}</div>
+            </div>
+          );
+        }
+        return (
+          <div>
+            <div>NSX: {item.nhaSanXuat || '-'}</div>
+            <div>Ngày nhập kho: {item.ngayNhapKho || '-'}</div>
+          </div>
+        );
+      }
+
+      function badgeRating(text) {
+        const cls =
+          text === 'Khó bán' ? 'bad' :
+          text === 'Bán được' ? 'good' :
+          text === 'Bán chậm' ? 'slow' : 'na';
+        return <span className={`badge ${cls}`}>{text || 'Không đánh giá'}</span>;
+      }
+
+      return (
+        <>
+          <header>
+            <div className="brand">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="white" aria-hidden="true">
+                <path d="M19 6h-2c0-2.76-2.24-5-5-5S7 3.24 7 6H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.66 0 3 1.34 3 3H9c0-1.66 1.34-3 3-3zm0 10c-1.66 0-3-1.34-3-3h2c0 .55.45 1 1 1s1-.45 1-1h2c0 1.66-1.34 3-3 3z" />
+              </svg>
+              <h1>Quản Lý Kho Hàng Siêu Thị</h1>
+            </div>
+            <form className="header-search" onSubmit={(e) => { e.preventDefault(); setTab('list'); runSearch(); }}>
+              <div className="field">
+                <label>Tìm theo mã hoặc tên</label>
+                <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Nhập mã hàng hoặc tên hàng" />
+              </div>
+              <div className="field">
+                <label>Lọc theo ngày nhập kho</label>
+                <input type="date" value={ngayNhapKho} onChange={e => setNgayNhapKho(e.target.value)} />
+              </div>
+              <div className="actions" style={{ marginTop: 0 }}>
+                <button className="btn btn-primary" type="submit">Tìm kiếm</button>
+                <button className="btn btn-ghost" type="button" onClick={resetSearch}>Làm mới</button>
+              </div>
+            </form>
+          </header>
+
+          <nav>
+            <button className={tab === 'home' ? 'active' : ''} onClick={() => setTab('home')}>Tổng quan</button>
+            <button className={tab === 'add' ? 'active' : ''} onClick={openCreateTab}>Thêm hàng</button>
+            <button className={tab === 'list' ? 'active' : ''} onClick={() => { setTab('list'); loadItems(); }}>Danh sách hàng</button>
+          </nav>
+
+          <main>
+            {tab === 'home' && (
+              <div className="page">
+                <section className="stats">
+                  <div className="stat"><div className="value">{stats.total}</div><div className="label">Tổng hàng hóa</div></div>
+                  <div className="stat"><div className="value">{stats.food}</div><div className="label">Thực phẩm</div></div>
+                  <div className="stat"><div className="value">{stats.electric}</div><div className="label">Điện máy</div></div>
+                  <div className="stat"><div className="value">{stats.ceramic}</div><div className="label">Sành sứ</div></div>
+                </section>
+
+                <section className="panel">
+                  <h2 className="title">Giới thiệu hệ thống</h2>
+                  <p className="muted" style={{ lineHeight: 1.7, margin: 0 }}>
+                    Hệ thống quản lý kho hàng hỗ trợ thêm, sửa, xóa, tra cứu và hiển thị danh sách hàng hóa theo từng loại.
+                    Backend trả JSON thống nhất, có xử lý lỗi cơ bản và sẵn sàng kết nối Oracle với bảng, khóa, và chỉ mục riêng cho mã hàng và ngày nhập kho.
+                    Giao diện web được triển khai bằng React để người dùng thao tác trực tiếp trên trình duyệt.
+                  </p>
+                </section>
+              </div>
+            )}
+
+            {tab === 'add' && (
+              <div className="page">
+                <section className="panel">
+                  <h2 className="title">{mode === 'edit' ? `Sửa hàng hóa: ${editingCode}` : 'Thêm hàng hóa mới'}</h2>
+                  {message.text && <div className={`alert show ${message.type}`}>{message.text}</div>}
+
+                  <div className="grid-form">
+                    <div className="field full">
+                      <label>Loại hàng *</label>
+                      <select value={form.loaiHang} onChange={e => updateField('loaiHang', e.target.value)} disabled={mode === 'edit'}>
+                        <option value="">-- Chọn loại hàng --</option>
+                        <option value="THUC_PHAM">Thực phẩm</option>
+                        <option value="DIEN_MAY">Điện máy</option>
+                        <option value="SANH_SU">Sành sứ</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>Mã hàng *</label>
+                      <input value={form.maHang} onChange={e => updateField('maHang', e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label>Tên hàng *</label>
+                      <input value={form.tenHang} onChange={e => updateField('tenHang', e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label>Số lượng tồn *</label>
+                      <input type="number" min="0" value={form.soLuongTon} onChange={e => updateField('soLuongTon', e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label>Đơn giá *</label>
+                      <input type="number" min="0" step="0.01" value={form.donGia} onChange={e => updateField('donGia', e.target.value)} />
+                    </div>
+
+                    {form.loaiHang === 'THUC_PHAM' && (
+                      <>
+                        <div className="field">
+                          <label>Ngày sản xuất *</label>
+                          <input type="date" value={form.ngaySanXuat} onChange={e => updateField('ngaySanXuat', e.target.value)} />
+                        </div>
+                        <div className="field">
+                          <label>Ngày hết hạn *</label>
+                          <input type="date" value={form.ngayHetHan} onChange={e => updateField('ngayHetHan', e.target.value)} />
+                        </div>
+                        <div className="field full">
+                          <label>Nhà cung cấp *</label>
+                          <input value={form.nhaCungCap} onChange={e => updateField('nhaCungCap', e.target.value)} />
+                        </div>
+                      </>
+                    )}
+
+                    {form.loaiHang === 'DIEN_MAY' && (
+                      <>
+                        <div className="field">
+                          <label>Thời gian bảo hành *</label>
+                          <input type="number" min="1" value={form.thoiGianBaoHanh} onChange={e => updateField('thoiGianBaoHanh', e.target.value)} />
+                        </div>
+                        <div className="field">
+                          <label>Công suất *</label>
+                          <input type="number" min="0" step="0.01" value={form.congSuat} onChange={e => updateField('congSuat', e.target.value)} />
+                        </div>
+                      </>
+                    )}
+
+                    {form.loaiHang === 'SANH_SU' && (
+                      <>
+                        <div className="field">
+                          <label>Nhà sản xuất *</label>
+                          <input value={form.nhaSanXuat} onChange={e => updateField('nhaSanXuat', e.target.value)} />
+                        </div>
+                        <div className="field">
+                          <label>Ngày nhập kho *</label>
+                          <input type="date" value={form.ngayNhapKho} onChange={e => updateField('ngayNhapKho', e.target.value)} />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="actions">
+                    <button className="btn btn-primary" onClick={submitForm} disabled={loading}>
+                      {loading ? 'Đang xử lý...' : (mode === 'edit' ? 'Lưu thay đổi' : 'Thêm hàng')}
+                    </button>
+                    <button className="btn btn-secondary" onClick={() => { setForm(emptyForm()); setMode('create'); setEditingCode(''); }}>
+                      Làm mới
+                    </button>
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {tab === 'list' && (
+              <div className="page">
+                <section className="panel">
+                  <div className="toolbar">
+                    <div style={{ width: '100%' }}>
+                      <h2 className="title" style={{ marginBottom: 8 }}>Danh sách hàng hóa trong kho</h2>
+                      <div className="muted" style={{ marginBottom: 12 }}>Sửa trực tiếp từ danh sách hoặc xóa bản ghi không còn dùng.</div>
+                    </div>
+                  </div>
+
+                  {message.text && <div className={`alert show ${message.type}`}>{message.text}</div>}
+
+                  <div className="table-wrap">
+                    {items.length === 0 ? (
+                      <div className="empty">Kho hàng trống hoặc không có kết quả phù hợp.</div>
+                    ) : (
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>#</th>
+                            <th>Loại</th>
+                            <th>Mã hàng</th>
+                            <th>Tên hàng</th>
+                            <th>SL tồn</th>
+                            <th>Đơn giá</th>
+                            <th>VAT</th>
+                            <th>Thông tin đặc thù</th>
+                            <th>Đánh giá</th>
+                            <th>Thao tác</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {items.map((item, index) => (
+                            <tr key={item.maHang}>
+                              <td>{index + 1}</td>
+                              <td><span className={`badge ${LOAI_CLASS[item.loaiHang] || 'na'}`}>{LOAI_LABEL[item.loaiHang] || item.loaiHang}</span></td>
+                              <td><strong>{item.maHang}</strong></td>
+                              <td>{item.tenHang}</td>
+                              <td>{item.soLuongTon}</td>
+                              <td>{Number(item.donGia || 0).toLocaleString('vi-VN')}</td>
+                              <td>{Number(item.tienVAT || 0).toLocaleString('vi-VN')}</td>
+                              <td>{renderExtra(item)}</td>
+                              <td>{badgeRating(item.danhGia)}</td>
+                              <td>
+                                <div className="inline-actions">
+                                  <button className="btn btn-primary" onClick={() => openEdit(item)}>Sửa</button>
+                                  <button className="btn btn-danger" onClick={() => removeItem(item.maHang)}>Xóa</button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                </section>
+              </div>
+            )}
+          </main>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

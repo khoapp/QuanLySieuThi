@@ -1,0 +1,28 @@
+@startuml
+!include <C4/C4_Component>
+
+title Component Diagram - Spring Boot REST API
+
+LAYOUT_WITH_LEGEND()
+
+Container(web, "Giao diện Web", "React SPA", "Gửi HTTP request,\nhiển thị dữ liệu JSON")
+ContainerDb(db, "Oracle Database", "Oracle XE", "Bảng KHO_HANG")
+
+Container_Boundary(api, "Spring Boot Application") {
+
+    Component(controller, "HangHoaController", "Spring @RestController\nGET/POST/PUT/DELETE /api/hanghoa", "Nhận HTTP request từ frontend,\ntrả về ResponseEntity JSON.\nXử lý: thêm, sửa, xóa,\nlấy danh sách, tìm kiếm.")
+
+    Component(service, "KhoHangService", "Spring @Service\n@Transactional", "Xử lý nghiệp vụ:\n- Validate dữ liệu theo loại hàng\n- Tạo đối tượng HangHoa\n- Map sang HangHoaResponse\n- Tính tienVAT, danhGiaBanBuon")
+
+    Component(repository, "KhoHangRepository", "Spring @Repository\nNamedParameterJdbcTemplate", "Thực thi SQL với Oracle:\n- INSERT / UPDATE / DELETE\n- SELECT, COUNT, LIKE search\n- Map ResultSet sang HangHoa")
+
+    Component(exHandler, "GlobalExceptionHandler", "Spring @RestControllerAdvice\n@ExceptionHandler", "Bắt và xử lý exception:\n- BusinessException → 400\n- Validation error → 400\n- Lỗi khác → 500\nTrả JSON chuẩn có timestamp,\nerrorCode, message, path")
+}
+
+Rel(web, controller, "Gọi REST API", "JSON / HTTP")
+Rel(controller, service, "Gọi phương thức nghiệp vụ")
+Rel(service, repository, "Gọi truy vấn dữ liệu")
+Rel(repository, db, "Thực thi câu lệnh SQL", "JDBC")
+Rel(controller, exHandler, "Ném exception khi lỗi")
+
+@enduml

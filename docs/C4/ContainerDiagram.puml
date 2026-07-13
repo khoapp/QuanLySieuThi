@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Container>
+
+title Container Diagram - Hệ Thống Quản Lý Kho Hàng Siêu Thị
+
+LAYOUT_WITH_LEGEND()
+
+Person(staff, "Nhân viên siêu thị", "Quản lý hàng hóa\ntrong kho")
+
+System_Boundary(sys, "Hệ thống Quản Lý Kho Hàng Siêu Thị") {
+
+    Container(web, "Giao diện Web", "HTML / CSS / React (Babel)", "Hiển thị tổng quan, form thêm/sửa\nhàng hóa, danh sách, tìm kiếm.\nChạy trên trình duyệt.")
+
+    Container(api, "REST API Server", "Java 8 / Spring Boot 2.7", "Xử lý toàn bộ nghiệp vụ:\nquản lý hàng hóa, validate,\ntính VAT, đánh giá bán buôn.\nCung cấp REST API tại /api/hanghoa")
+
+    ContainerDb(db, "Oracle Database", "Oracle XE - XEPDB1\nUser: QLST", "Lưu trữ hàng hóa trong bảng\nKHO_HANG gồm 3 loại:\nThực phẩm, Điện máy, Sành sứ")
+}
+
+Rel(staff, web, "Sử dụng qua trình duyệt", "HTTP :8090")
+Rel(web, api, "Gọi REST API", "JSON / HTTP")
+Rel(api, db, "Đọc & ghi dữ liệu", "JDBC / SQL\nlocalhost:1521")
+
+@enduml
